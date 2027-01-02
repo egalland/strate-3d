@@ -1,10 +1,14 @@
 name: Vérification de Strate 3D
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
-    paths:
-      - ".github/workflows/verification.yml"
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -12,7 +16,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       WRANGLER_SEND_METRICS: "false"
@@ -25,6 +29,8 @@ jobs:
           node-version: "24"
       - name: Tester le lecteur de rapports hors ligne
         run: python3 -m unittest discover -s bridge
+      - name: Tester les scripts de tarification hors ligne
+        run: python3 -m unittest discover -s scripts -p 'test_supply_prices.py'
       - name: Installer les dépendances verrouillées
         run: npm ci
       - name: Tester la géométrie, les sauvegardes et les calculs
